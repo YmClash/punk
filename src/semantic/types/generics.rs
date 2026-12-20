@@ -46,6 +46,8 @@ impl GenericContext {
                 )),
                 "Invalid type parameter".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
+
             ));
         }
 
@@ -122,6 +124,8 @@ impl GenericManager {
                 )),
                 "Type not found".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
+
             ))?.clone();
 
         match &base_type.kind {
@@ -135,6 +139,8 @@ impl GenericManager {
                         )),
                         "Uninstantiated type parameter".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))
                 }
             },
@@ -216,6 +222,8 @@ impl GenericManager {
                         ),
                         "Unknown trait".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))?;
 
                 let type_obj = self.type_system.get_type(type_id)
@@ -225,6 +233,8 @@ impl GenericManager {
                         )),
                         "Type not found".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))?;
 
                 return Err(create_semantic_error(
@@ -233,6 +243,8 @@ impl GenericManager {
                     )),
                     "Unsatisfied trait bound".to_string(),
                     Position { index: 0 }
+                    // Position {line,column}
+
                 ));
             }
         }

@@ -48,7 +48,6 @@ impl SemanticAnalyzer {
         };
 
         //builtin println
-
         let println_type_id = {
             let type_system = symbol_table.type_system_mut();
             // La fonction println est variadique et retourne `unit`
@@ -58,7 +57,6 @@ impl SemanticAnalyzer {
                 return_type,
                 true    // C'est une fonction variadique
             )
-
         };
         let native_location = SourceLocation{
             file: "native",
@@ -121,19 +119,23 @@ impl SemanticAnalyzer {
     pub fn analyze(&mut self, ast: &[ASTNode]) -> Result<(), Vec<SemanticError>> {
         // Réinitialiser les erreurs
         println!("Reunitialisation des erreur ");
+        log::debug!("Réinitialisation des erreurs et avertissements");
         self.errors.clear();
         self.warnings.clear();
 
         // 1. Première passe: déclarer tous les symboles de haut niveau
         println!("Première passe: déclaration des symboles de haut niveau");
+        log::debug!("Première passe: déclaration des symboles de haut niveau");
         self.declare_top_level_symbols(ast);
 
         // 2. Deuxième passe: vérifier les types et la sémantique
         println!("Deuxième passe: vérification des types et de la sémantique");
+        log::debug!("Deuxième passe: vérification des types et de la sémantique");
         self.check_semantics(ast);
 
         // 3. Troisième passe: validations finales
         println!("Troisième passe: validations finales");
+        log::debug!("Troisième passe: validations finales");
         self.final_validations();
 
         // Retourner les erreurs s'il y en a
@@ -147,7 +149,7 @@ impl SemanticAnalyzer {
     /// Optimise un AST avec le constant folding, dead code elimination et alias analysis
     pub fn optimize_ast(&mut self, ast: &mut Vec<ASTNode>, context: Rc<RefCell<CompilationContext>>) {
         println!("Quatrième passe: optimisations");
-        
+        log::debug!("Quatrième passe: optimisations");
         // Phase 1 : Constant folding
         let mut folder = ConstantFolder::new(context.clone());
         folder.optimize_ast(ast);
@@ -452,68 +454,123 @@ impl SemanticAnalyzer {
 
     /// Vérifie la sémantique d'une déclaration
     fn check_declaration_semantics(&mut self, declaration: &Declaration) -> Result<(), SemanticError> {
+        // match declaration {
+        //     Declaration::Variable(var_decl) => {
+        //         self.check_variable_declaration_semantics(var_decl)
+        //     },
+        //
+        //     Declaration::Function(func_decl) => {
+        //         self.check_function_declaration_semantics(func_decl)
+        //     },
+        //
+        //     Declaration::Structure(struct_decl) => {
+        //         // Vérifier les champs de la structure
+        //         for field in &struct_decl.fields {
+        //             // Vérifier que le type du champ existe
+        //             let field_type_id = self.symbol_table.type_system_mut()
+        //                 .convert_ast_type(&field.field_type);
+        //             if self.symbol_table.type_system().get_type(field_type_id).is_none() {
+        //                 return Err(SemanticError::new(
+        //                     SemanticErrorType::TypeError(
+        //                         crate::semantic::semantic_error::TypeError::TypeNotFound(
+        //                             format!("Type for field {}", field.name)
+        //                         )
+        //                     ),
+        //                     "Invalid field type".to_string(),
+        //                     Position { index: 0 }
+        //                     // Position {line,column}
+        //
+        //                 ));
+        //             }
+        //         }
+        //         Ok(())
+        //     },
+        //
+        //     Declaration::Enum(enum_decl) => {
+        //         // Vérifier les variantes de l'énumération
+        //         for variant in &enum_decl.variantes {
+        //             // Vérifier que le type de la variante existe
+        //             let variant_type_id = self.symbol_table.type_system_mut()
+        //                 .convert_ast_type(&variant.variante_type);
+        //
+        //             if self.symbol_table.type_system().get_type(variant_type_id).is_none() {
+        //                 return Err(SemanticError::new(
+        //                     SemanticErrorType::TypeError(
+        //                         crate::semantic::semantic_error::TypeError::TypeNotFound(
+        //                             format!("Type for variant {}", variant.name)
+        //                         )
+        //                     ),
+        //                     "Invalid variant type".to_string(),
+        //                     Position { index: 0 }
+        //                     // Position {line,column}
+        //
+        //                 ));
+        //             }
+        //         }
+        //         Ok(())
+        //     },
+        //
+        //     Declaration::Trait(_) => {
+        //         // Pour l'instant, accepter toutes les déclarations de traits
+        //         Ok(())
+        //     },
+        //
+        //     _ => {
+        //         // Autres types de déclarations non gérés pour l'instant
+        //         Ok(())
+        //     }
+        // }
         match declaration {
-            Declaration::Variable(var_decl) => {
-                self.check_variable_declaration_semantics(var_decl)
-            },
-
-            Declaration::Function(func_decl) => {
-                self.check_function_declaration_semantics(func_decl)
-            },
-
+            Declaration::Variable(var_decl) => self.declare_variable_symbol(var_decl),
+            Declaration::Function(func_decl) => self.declare_function_symbol(func_decl),
             Declaration::Structure(struct_decl) => {
-                // Vérifier les champs de la structure
+                let mut fields = std::collections::HashMap::new();
                 for field in &struct_decl.fields {
-                    // Vérifier que le type du champ existe
-                    let field_type_id = self.symbol_table.type_system_mut()
-                        .convert_ast_type(&field.field_type);
-
-                    if self.symbol_table.type_system().get_type(field_type_id).is_none() {
-                        return Err(SemanticError::new(
-                            SemanticErrorType::TypeError(
-                                crate::semantic::semantic_error::TypeError::TypeNotFound(
-                                    format!("Type for field {}", field.name)
-                                )
-                            ),
-                            "Invalid field type".to_string(),
-                            Position { index: 0 }
-                        ));
-                    }
+                    let field_type_id = self.symbol_table.type_system_mut().convert_ast_type(&field.field_type);
+                    fields.insert(field.name.clone(), field_type_id);
                 }
+
+                let struct_type = crate::semantic::types::type_system::StructType {
+                    name: struct_decl.name.clone(),
+                    fields,
+                    methods: std::collections::HashMap::new(),
+                };
+
+                let struct_type_id = self.symbol_table.type_system_mut()
+                    .register_type(crate::semantic::types::type_system::TypeKind::Struct(Rc::new(struct_type)));
+
+                let location = SourceLocation { file: "current_file.rs", line: 1, column: 1 };
+                self.symbol_table.declare_symbol_with_type(
+                    struct_decl.name.clone(), SymbolKind::Struct, struct_type_id, location, false
+                )?;
                 Ok(())
             },
-
             Declaration::Enum(enum_decl) => {
-                // Vérifier les variantes de l'énumération
-                for variant in &enum_decl.variantes {
-                    // Vérifier que le type de la variante existe
-                    let variant_type_id = self.symbol_table.type_system_mut()
-                        .convert_ast_type(&variant.variante_type);
-
-                    if self.symbol_table.type_system().get_type(variant_type_id).is_none() {
-                        return Err(SemanticError::new(
-                            SemanticErrorType::TypeError(
-                                crate::semantic::semantic_error::TypeError::TypeNotFound(
-                                    format!("Type for variant {}", variant.name)
-                                )
-                            ),
-                            "Invalid variant type".to_string(),
-                            Position { index: 0 }
-                        ));
-                    }
-                }
+                let enum_type_id = self.symbol_table.type_system_mut()
+                    .register_type(crate::semantic::types::type_system::TypeKind::Named(
+                        enum_decl.name.clone(), Vec::new()
+                    ));
+                let location = SourceLocation { file: "current_file.rs", line: 1, column: 1 };
+                self.symbol_table.declare_symbol_with_type(
+                    enum_decl.name.clone(), SymbolKind::Enum, enum_type_id, location, false
+                )?;
                 Ok(())
             },
-
-            Declaration::Trait(_) => {
-                // Pour l'instant, accepter toutes les déclarations de traits
+            Declaration::Trait(trait_decl) => {
+                let location = SourceLocation { file: "current_file.rs", line: 1, column: 1 };
+                self.symbol_table.declare_symbol(
+                    trait_decl.name.clone(), SymbolKind::Trait, location
+                )?;
                 Ok(())
             },
-
-            _ => {
-                // Autres types de déclarations non gérés pour l'instant
+            Declaration::Module(module_decl) => {
+                let location = SourceLocation { file: "current_file.rs", line: 1, column: 1 };
+                self.symbol_table.declare_symbol(
+                    module_decl.name.clone(), SymbolKind::Module, location
+                )?;
                 Ok(())
-            }
+            },
+            _ => Ok(()), // Ignorer les autres types de déclarations pour l\'instant
         }
     }
 
@@ -522,10 +579,10 @@ impl SemanticAnalyzer {
         // Synchroniser le type checker
         self.sync_type_checker();
 
-        // Vérifier la déclaration
+        // Inferer le type de la variable declarée
         let inferred_type_id = self.type_checker.check_variable_declaration(var_decl)?;
 
-        // Mettre à jour le type du symbole si nécessaire
+        // Mettre à jour la table des symboles avec le type de la variable infere
         if let Ok(symbol_id) = self.symbol_table.lookup_symbol(&var_decl.name) {
             if self.symbol_table.get_symbol_type_id(symbol_id)?.is_none() {
                 self.symbol_table.set_symbol_type(symbol_id, inferred_type_id)?;
@@ -536,6 +593,10 @@ impl SemanticAnalyzer {
                 self.symbol_table.mark_initialized(symbol_id)?;
             }
         }
+
+        // Synchroniser le type checker Immediatement  après la mise à jour
+        // de la table des symboles pour que les changements soient pris en compte dans les vérifications suivantes
+        self.sync_type_checker();
 
         Ok(())
     }
@@ -615,7 +676,9 @@ impl SemanticAnalyzer {
             if let Ok(symbol) = self.symbol_table.get_symbol(symbol_id) {
                 // Créer un avertissement pour les symboles non utilisés
                 let position = Position { 
-                    index: symbol.location.line * 1000 + symbol.location.column 
+                    index: symbol.location.line * 1000 + symbol.location.column
+                    // line: symbol.location.line * 1000 + symbol.location.column,
+
                 };
                 let warning = SemanticError::new(
                     SemanticErrorType::SymbolError(
@@ -624,7 +687,9 @@ impl SemanticAnalyzer {
                         )
                     ),
                     format!("Symbol '{}' is declared but never used", symbol.name),
-                    position
+                    Position{index:0}
+                    // Position {line,column}
+
                 );
                 self.warnings.push(warning);
             }
@@ -744,6 +809,8 @@ impl crate::semantic::borrow_checker::BorrowChecker {
                     ),
                     "Cannot have both mutable and immutable borrows".to_string(),
                     Position { index: 0 }
+                    // Position {line,column}
+
                 ));
             }
 
@@ -757,6 +824,8 @@ impl crate::semantic::borrow_checker::BorrowChecker {
                     ),
                     "Cannot have multiple mutable borrows".to_string(),
                     Position { index: 0 }
+                    // Position {line,column}
+
                 ));
             }
         }
