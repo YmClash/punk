@@ -6,8 +6,13 @@ use super::error::RuntimeError;
 
 pub fn register_builtins(env: &mut Environment) {
     // Fonctions I/O
-    env.define("print".to_string(), Value::BuiltinFunction(builtin_print));
-    env.define("println".to_string(), Value::BuiltinFunction(builtin_println));
+    // env.define("print".to_string(), Value::BuiltinFunction(builtin_print));
+    env.define("print".to_string(), Value::BuiltinFunction(builtin_print), false);
+
+    // env.define("println".to_string(), Value::BuiltinFunction(builtin_println));
+    env.define("println".to_string(), Value::BuiltinFunction(builtin_println), false);
+
+
     // env.define("input".to_string(), Value::BuiltinFunction(builtin_input));
     //
     // // Fonctions de conversion

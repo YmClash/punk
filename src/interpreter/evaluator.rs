@@ -8,10 +8,11 @@ use super::builtins;
 use std::rc::Rc;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::fmt::format;
 use num_traits::ToPrimitive;
 use crate::interpreter::environment::Environment;
 // use crate::interpreter::value::Value::Callable;
-use crate::interpreter::value::{Callable, FunctionValue, Value};
+use crate::interpreter::value::{Callable, ClosureValue, FunctionValue, InstanceValue, StructValue, Value};
 
 pub struct Evaluator {
     pub env: Rc<RefCell<Environment>>,
@@ -72,17 +73,19 @@ impl Evaluator {
     pub fn evaluate_expression(&mut self, expr: &Expression) -> Result<Value, RuntimeError> {
         match expr {
             // Evaluer les littéraux
-            Expression::Literal(literal) => match literal{
-                Literal::Integer { value } => Ok(Value::Int(value.clone())),
-                Literal::Float { value } => Ok(Value::Float(*value)),
-                Literal::String(value) => Ok(Value::String(value.clone())),
-                Literal::Boolean(value) => Ok(Value::Bool(*value)),
-                Literal::Char(value) => Ok(Value::Char(*value)),
-                _ => Err(RuntimeError::Unimplemented(
-                    format!("Literal {:?} not implemented", literal)
-                )),
+            // Expression::Literal(literal) => match literal{
+            //     Literal::Integer { value } => Ok(Value::Int(value.clone())),
+            //     Literal::Float { value } => Ok(Value::Float(*value)),
+            //     Literal::String(value) => Ok(Value::String(value.clone())),
+            //     Literal::Boolean(value) => Ok(Value::Bool(*value)),
+            //     Literal::Char(value) => Ok(Value::Char(*value)),
+            //     _ => Err(RuntimeError::Unimplemented(
+            //         format!("Literal {:?} not implemented", literal)
+            //     )),
+            //
+            // },
 
-            },
+            Expression::Literal(literal) => self.eval_literal(literal),
 
             // Evaluer les identifiants
             Expression::Identifier(name) => {
@@ -90,15 +93,57 @@ impl Evaluator {
             },
 
             // Evaluer les Assignements
-            Expression::Assignment(assignement ) => {
+            // Expression::Assignment(assignement ) => {
+            //     let value = self.evaluate_expression(&assignement.value)?;
+            //     if let Expression::Identifier(name) = &*assignement.target{
+            //         self.env.borrow_mut().set(name,value.clone())?;
+            //         Ok(value)
+            //     }else {
+            //         Err(RuntimeError::Unimplemented(
+            //             format!("Assignment to non-identifier target is not supported: {:?}", assignement.target)
+            //         ))
+            //     }
+            // },
+
+            Expression::Assignment(assignement) =>{
                 let value = self.evaluate_expression(&assignement.value)?;
-                if let Expression::Identifier(name) = &*assignement.target{
-                    self.env.borrow_mut().set(name,value.clone())?;
-                    Ok(value)
-                }else {
-                    Err(RuntimeError::Unimplemented(
-                        format!("Assignment to non-identifier target is not supported: {:?}", assignement.target)
+                match &*assignement.target {
+                    Expression::Identifier(name) => {
+                        self.env.borrow_mut().set(name, value.clone())?;
+                        Ok(value)
+                    }
+                    Expression::MemberAccess(member_access) => {
+                        let object = self.evaluate_expression(&member_access.object)?;
+                        if let Value::Instance(instance_rc) = object {
+                            let mut instance = instance_rc.borrow_mut();
+                            if instance.fields.contains_key(&member_access.member){
+                                instance.fields.insert(member_access.member.clone(),value.clone());
+                                Ok(value)
+                            } else {
+                                Err(RuntimeError::TypeError(format!("Field '{}' not found in instance of '{}'", member_access.member, instance.struct_def.name)))
+                            }
+                        }else {
+                            Err(RuntimeError::TypeError(format!("Cannot assign to member '{}' on non-instance type '{}'", member_access.member, object.type_name())))
+                        }
+                    }
+                    _ => Err(RuntimeError::Unimplemented(
+                        format!("Assignment to this target is not supported: {:?}", assignement.target)
                     ))
+                }
+
+            },
+
+            Expression::MemberAccess(access) => {
+                let object = self.evaluate_expression(&access.object)?;
+                if let Value::Instance(instance_rc) = object {
+                    let instance = instance_rc.borrow();
+                    if let Some(value) = instance.fields.get(&access.member){
+                        Ok(value.clone())
+                    } else {
+                        Err(RuntimeError::TypeError(format!("Field '{}' not found in instance of '{}'", access.member, instance.struct_def.name)))
+                    }
+                } else {
+                    Err(RuntimeError::TypeError(format!("Cannot access member '{}' on non-instance type '{}'", access.member, object.type_name())))
                 }
             },
 
@@ -112,18 +157,14 @@ impl Evaluator {
             // Evaluer les appels de fonctions
             Expression::FunctionCall(call) => {
                 let callee = self.evaluate_expression(&call.name)?;
-
                 let mut arguments = Vec::new();
                 for arg_expr in &call.arguments {
                     arguments.push(self.evaluate_expression(arg_expr)?);
                 }
-
                 match callee {
-                    Value::BuiltinFunction(func) => {
-                        func(&arguments)
-                    },
+                    Value::BuiltinFunction(func) => func(&arguments),
                     Value::Function(func_val) =>{
-                        // verfier l'arity ,
+                        // verifier l'arité,
                         if arguments.len() !=func_val.params.iter().len(){
                             return Err(RuntimeError::ArityMismatch {
                                 expected: func_val.params.len(),
@@ -138,7 +179,8 @@ impl Evaluator {
 
                         // Bind arguments to parameters in this new environment.
                         for (param_name, arg_value) in func_val.params.iter().zip(arguments.iter()) {
-                            func_env.borrow_mut().define(param_name.clone(), arg_value.clone());
+                            // func_env.borrow_mut().define(param_name.clone(), arg_value.clone());
+                            func_env.borrow_mut().define(param_name.clone(), arg_value.clone(), true);
                         }
                         let caller_env = self.env.clone();
                         self.env = func_env;
@@ -159,6 +201,30 @@ impl Evaluator {
 
                         Ok(result)
                     }
+                    Value::Struct(struct_def) => {
+                        if arguments.len() != struct_def.fields.len() {
+                            return Err(RuntimeError::ArityMismatch {
+                                expected: struct_def.fields.len(),
+                                got: arguments.len(),
+                            });
+                        }
+
+                        let mut fields = HashMap::new();
+                        for ((field_def, arg_val), i) in struct_def.fields.iter().zip(arguments.iter()).zip(0..) {
+                            // Note: This is a simplified positional instantiation.
+                            // A real implementation should handle named fields.
+                            fields.insert(field_def.name.clone(), arg_val.clone());
+                        }
+
+                        let instance = InstanceValue {
+                            struct_def: struct_def.clone(),
+                            fields,
+                        };
+
+                        Ok(Value::Instance(Rc::new(RefCell::new(instance))))
+                    }
+
+
                     _ => Err(RuntimeError::NotCallable(callee.type_name().to_string())),
 
                 }
@@ -167,39 +233,12 @@ impl Evaluator {
                 let left = self.evaluate_expression(&bin_op.left)?;
                 let right = self.evaluate_expression(&bin_op.right)?;
                 self.eval_binary_op(&left, &bin_op.operator, &right)
-                // match (&left, &right) {
-                //     (Value::Int(l), Value::Int(r)) => match bin_op.operator {
-                //         Operator::Addition => Ok(Value::Int(l + r)),
-                //         Operator::Subtraction => Ok(Value::Int(l - r)),
-                //         Operator::Multiplication => Ok(Value::Int(l * r)),
-                //         Operator::Division => Ok(Value::Int(l / r)), // Note: BigInt division truncates.
-                //         Operator::GreaterThan => Ok(Value::Bool(l > r)),
-                //         Operator::LessThan => Ok(Value::Bool(l < r)),
-                //         Operator::EqualEqual => Ok(Value::Bool(*l == *r)),
-                //         Operator::NotEqual => Ok(Value::Bool(*l != *r)),
-                //         _ => Err(RuntimeError::UnsupportedOperator(format!("{:?} for integers", bin_op.operator))),
-                //     },
-                //     (Value::Float(l), Value::Float(r)) => match bin_op.operator {
-                //         Operator::Addition => Ok(Value::Float(l + r)),
-                //         Operator::Subtraction => Ok(Value::Float(l - r)),
-                //         Operator::Multiplication => Ok(Value::Float(l * r)),
-                //         Operator::Division => Ok(Value::Float(l / r)),
-                //         Operator::GreaterThan => Ok(Value::Bool(l > r)),
-                //         Operator::LessThan => Ok(Value::Bool(l < r)),
-                //         Operator::EqualEqual => Ok(Value::Bool(*l == *r)),
-                //         Operator::NotEqual => Ok(Value::Bool(*l != *r)),
-                //         _ => Err(RuntimeError::UnsupportedOperator(format!("{:?} for floats", bin_op.operator))),
-                //     },
-                //     // _ => Err(RuntimeError::UnsupportedOperator(format!({:?} for float)))
-                //     _ => Err(RuntimeError::UnsupportedOperator(format!("Cannot apply operator {:?} to {:?} and {:?}", bin_op.operator, left, right))),
-                // }
-
             },
 
-            // Expression::UnaryOperation(unop) => {
-            //     let operand = self.evaluate_expression(&unop.operand)?;
-            //     self.eval_unary_op(&unop.operator, &operand)
-            // },
+            Expression::UnaryOperation(unop) => {
+                let operand = self.evaluate_expression(&unop.operand)?;
+                self.eval_unary_op(&unop.operator, &operand)
+            },
 
 
             Expression::IndexAccess(access) => {
@@ -266,24 +305,27 @@ impl Evaluator {
         }
     }
 //
-//     fn eval_literal(&self, literal: &Literal) -> Result<Value, RuntimeError> {
-//         Ok(match literal {
-//             // Literal::Integer { value } => Value::Int(value.to_i64().unwrap_or(0)),
-//             Literal::Integer { value } => Value::Int(i64::try_from(*value).unwrap()),
-//             Literal::Float { value } => Value::Float(*value),
-//             Literal::Boolean(b) => Value::Bool(*b),
-//             Literal::String(s) => Value::String(s.clone()),
-//             Literal::Char(c) => Value::Char(*c),
-//             Literal::Array(elements) => {
-//                 let mut values = Vec::new();
-//                 for elem in elements {
-//                     values.push(self.eval_literal(elem)?);
-//                 }
-//                 Value::Array(Rc::new(RefCell::new(values)))
-//             },
-//         })
-//     }
-//
+    fn eval_literal(&self, literal: &Literal) -> Result<Value, RuntimeError> {
+        Ok(match literal {
+            // Literal::Integer { value } => Value::Int(value.to_i64().unwrap_or(0)),
+            Literal::Integer { value } => Value::Int(value.clone()),
+            Literal::Float { value } => Value::Float(*value),
+            Literal::Boolean(value) => Value::Bool(*value),
+            Literal::String(s) => Value::String(s.clone()),
+            Literal::Char(value) => Value::Char(*value),
+            // Literal::Array(elements) => {
+            //     let mut values = Vec::new();
+            //     for elem in elements {
+            //         values.push(self.eval_literal(elem)?);
+            //     }
+            //     Value::Array(Rc::new(RefCell::new(values))) },
+            _ => return Err(RuntimeError::Unimplemented(
+                format!("Literal {:?} not implemented", literal)
+            )),
+
+        })
+    }
+
     fn eval_binary_op(&self, left: &Value, op: &Operator, right: &Value) -> Result<Value, RuntimeError> {
         match (left, op, right) {
             // Arithmétique
@@ -330,18 +372,18 @@ impl Evaluator {
             )),
         }
     }
-//
-//     fn eval_unary_op(&self, op: &UnaryOperator, operand: &Value) -> Result<Value, RuntimeError> {
-//         match (op, operand) {
-//             (UnaryOperator::Negative, Value::Int(n)) => Ok(Value::Int(-n)),
-//             (UnaryOperator::Negative, Value::Float(f)) => Ok(Value::Float(-f)),
-//             (UnaryOperator::Not, Value::Bool(b)) => Ok(Value::Bool(!b)),
-//             _ => Err(RuntimeError::TypeError(
-//                 format!("Invalid unary operation {:?} on {}", op, operand.type_name())
-//             )),
-//         }
-//     }
-//
+
+    fn eval_unary_op(&self, op: &UnaryOperator, operand: &Value) -> Result<Value, RuntimeError> {
+        match (op, operand) {
+            (UnaryOperator::Negative, Value::Int(n)) => Ok(Value::Int(-n)),
+            (UnaryOperator::Negative, Value::Float(f)) => Ok(Value::Float(-f)),
+            (UnaryOperator::Not, Value::Bool(b)) => Ok(Value::Bool(!b)),
+            _ => Err(RuntimeError::TypeError(
+                format!("Invalid unary operation {:?} on {}", op, operand.type_name())
+            )),
+        }
+    }
+
     pub fn evaluate_statement(&mut self, stmt: &Statement) -> Result<Value, RuntimeError> {
         match stmt {
             Statement::Expression(expr) =>{
@@ -357,9 +399,28 @@ impl Evaluator {
                             Value::None
                         };
 
-                        self.env.borrow_mut().define(var_decl.name.clone(), value);
+                        // self.env.borrow_mut().define(var_decl.name.clone(), value);
+                        // Ok(Value::None)
+                        let mutable = matches!(&var_decl.mutability, Mutability::Mutable);
+                        self.env.borrow_mut().define(var_decl.name.clone(), value, mutable);
+                        Ok(Value::None)
+
+                    },
+
+                    Declaration::Constante(const_decl) => {
+                        let value = self.evaluate_expression(&const_decl.value)?;
+                        self.env.borrow_mut().define(const_decl.name.clone(), value, false);
                         Ok(Value::None)
                     },
+
+                    Declaration::Structure(struct_decl) => {
+                        let struct_value = Value::Struct(Rc::new(StructValue{
+                            name: struct_decl.name.clone(),
+                            fields: struct_decl.fields.clone(),
+                        }));
+                        self.env.borrow_mut().define(struct_decl.name.clone(),struct_value,false);
+                        Ok(Value::None)
+                    }
 
                     Declaration::Function(func_decl) => {
                         let func = Value::Function(FunctionValue {
@@ -371,7 +432,8 @@ impl Evaluator {
                             env: self.env.clone(),
                         });
 
-                        self.env.borrow_mut().define(func_decl.name.clone(), func);
+                        // self.env.borrow_mut().define(func_decl.name.clone(), func);
+                        self.env.borrow_mut().define(func_decl.name.clone(), func, false);
                         Ok(Value::None)
                     },
 
@@ -389,11 +451,6 @@ impl Evaluator {
                 Ok(Value::None)
             },
 
-            // Statement::ReturnStatement(expr) => {
-            //     let value = self.evaluate_expression(expr)?;
-            //     self.return_value = Some(value.clone());
-            //     Ok(value)
-            // },
 
             Statement::Break => {
                 self.break_flag = true;
@@ -457,7 +514,8 @@ impl Evaluator {
                         for value in arr.borrow().iter() {
                             self.env.borrow_mut().define(
                                 for_stmt.iterator.clone(),
-                                value.clone()
+                                value.clone(),
+                                false
                             );
 
                             last = self.evaluate_block(&for_stmt.body)?;
@@ -499,6 +557,8 @@ impl Evaluator {
         Ok(result)
 
     }
+
+
     //
     // fn eval_block(&mut self, statements: &[ASTNode]) -> Result<Value, RuntimeError> {
     //     let parent_env = self.env.clone();
@@ -669,3 +729,5 @@ impl Evaluator {
 
 
 }
+
+

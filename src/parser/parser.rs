@@ -84,6 +84,11 @@ impl Parser {
             //self.consume(TokenType::NEWLINE)?;
             statements.push(stmt);
         }
+
+        while self.check(&[TokenType::NEWLINE]) {
+            self.advance();
+        }
+
         self.consume(TokenType::DEDENT)?;
 
         Ok(statements)
@@ -91,22 +96,43 @@ impl Parser {
 
     fn parse_braced_block(&mut self) -> Result<Vec<ASTNode>, ParserError> {
         log::debug!("Parsing braced block");
+        self.parse_statement_block()
+        // self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
+        // let mut statements = Vec::new();
+        //
+        // while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE), TokenType::EOF]) {
+        //     let stmt = self.parse_statement()?;
+        //
+        //     statements.push(stmt);
+        //     // je vais ajoute un code qui  m'aiderai  a  parse le  body de parse_declaration_body
+        //     if self.check(&[TokenType::DELIMITER(Delimiters::COMMA)]){
+        //             self.consume(TokenType::DELIMITER(Delimiters::COMMA))?;
+        //     }else if !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]) {
+        //         return Err(ParserError::new(ExpectedCommaOrCloseBrace, self.current_position()));
+        //     }
+        // }
+        // self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
+        //
+        // Ok(statements)
+    }
+
+
+    fn parse_statement_block(&mut self) -> Result<Vec<ASTNode>, ParserError> {
         self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
         let mut statements = Vec::new();
 
-        while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE), TokenType::EOF]) {
-            let stmt = self.parse_statement()?;
+        while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]) && !self.is_at_end() {
+            // On parse l'instruction
+            statements.push(self.parse_statement()?);
 
-            statements.push(stmt);
-            // je vais ajoute un code qui  m'aiderai  a  parse le  body de parse_declaration_body
-            if self.check(&[TokenType::DELIMITER(Delimiters::COMMA)]){
-                    self.consume(TokenType::DELIMITER(Delimiters::COMMA))?;
-            }else if !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]) {
-                return Err(ParserError::new(ExpectedCommaOrCloseBrace, self.current_position()));
+            // On consomme le point-virgule s'il y en a un.
+            // Cela rend le parser flexible : il accepte `let a = 1;` et `let a = 1`
+            // si c'est la dernière instruction du bloc.
+            if self.match_token(&[TokenType::DELIMITER(Delimiters::SEMICOLON)]) {
+                // Le point-virgule a été consommé, on continue.
             }
         }
         self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
-
         Ok(statements)
     }
 
@@ -151,9 +177,20 @@ impl Parser {
                 //let name = self.consume_parameter_name()?;
                 let name = self.consume_identifier()?;
                 log::debug!("Nom du paramètre parsé : {}", name);
-                self.consume(TokenType::DELIMITER(Delimiters::COLON))?;
-                let param_type = self.parse_type()?;
-                log::debug!("Type du paramètre parsé : {:?}", param_type);
+
+                //self.consume(TokenType::DELIMITER(Delimiters::COLON))?;
+                // let param_type = self.parse_type()?;
+                let param_type = if self.match_token(&[TokenType::DELIMITER(Delimiters::COLON)]) {
+                    // Si ':' est présent, on parse le type qui suit.
+                    let parsed_type = self.parse_type()?;
+                    log::debug!("Type explicite du paramètre parsé : {:?}", parsed_type);
+                    parsed_type
+                } else {
+                    // S'il n'y a pas de ':', on utilise un type à inférer.
+                    log::debug!("Aucun type explicite, utilisation du type Infer");
+                    Type::Infer
+                };
+
 
                 parameters.push(Parameter { name, parameter_type: param_type });
 
@@ -176,12 +213,13 @@ impl Parser {
 
         match self.syntax_mode {
             SyntaxMode::Braces => {
-                self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
-                while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]) {
-                    let statement = self.parse_statement()?;
-                    body.push(statement);
-                }
-                self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
+                body = self.parse_statement_block()?;
+                // self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
+                // while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]) {
+                //     let statement = self.parse_statement()?;
+                //     body.push(statement);
+                // }
+                // self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
             }
             SyntaxMode::Indentation => {
                 // Consommer le NEWLINE initial
@@ -204,27 +242,29 @@ impl Parser {
 
     pub fn parse_body_block(&mut self) -> Result<Vec<ASTNode>,ParserError>{
         log::debug!("Début du parsing du corps");
-        self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
-        let mut statements = Vec::new();
-        while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]) && !self.is_at_end() {
-            let stmt = self.parse_statement()?;
-            statements.push(stmt);
-        }
-        self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
+        let statements = self.parse_statement_block()?;
+        // self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
+        // let mut statements = Vec::new();
+        // while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]) && !self.is_at_end() {
+        //     let stmt = self.parse_statement()?;
+        //     statements.push(stmt);
+        // }
+        // self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
         log::debug!("Fin du parsing du corps OK!!!!!!!!!!!!");
         Ok(statements)
     }
 
     pub fn parse_block_expression(&mut self) -> Result<Vec<ASTNode>,ParserError>{
         log::debug!("Debut du parsing de du bloc de L'expression LAMBDA");
-        self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
-
-        let mut body = Vec::new();
-        while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]){
-            let statement = self.parse_statement()?;
-            body.push(statement);
-        }
-        self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
+        let body = self.parse_statement_block()?;
+        // self.consume(TokenType::DELIMITER(Delimiters::LCURBRACE))?;
+        //
+        // let mut body = Vec::new();
+        // while !self.check(&[TokenType::DELIMITER(Delimiters::RCURBRACE)]){
+        //     let statement = self.parse_statement()?;
+        //     body.push(statement);
+        // }
+        // self.consume(TokenType::DELIMITER(Delimiters::RCURBRACE))?;
         log::debug!("Fin du parsing du bloc de l'expression LAMBDA OK!!!!!!!!!!!");
         Ok(body)
 
@@ -893,21 +933,6 @@ impl Parser {
         }
 
     }
-
-    /// fonction pour la gestion des
-
-
-
-
-
-
-    ///  Fonctions de Vérification et de Correspondance des Tokens
-
-
-
-
-
-    /// fonctontion  pour aider a comsume les tokens
 
 
     /// Fonction pour afficher les tokens autour de l'erreur

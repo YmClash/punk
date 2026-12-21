@@ -219,19 +219,49 @@ else:
     println("FIN")
     "#;
 
+    let code_10 = r#"
+    let struct person {
+        name: string,
+        age: int
+    }
+
+    let alice = person {
+        name: "Alice",
+        age: 30
+    }
+
+    println("Alice's name:", alice.name, "and age:", alice.age);
+     "#;
+
+    let code_11 = r#"
+    const PI = 3.14159;
+    println("The value of PI is:", PI);
+    "#;
+
+    let code_12 = r#"
+    struct Point {
+        x: int,
+        y: int
+    }
+
+    let p = Point(10, 20);
+    println("Point x:", p.x);
+    println("Point y:", p.y);
+
+    p.x = 100
+    println("Point x modified:", p.x);
+    "#;
 
 
 
     print_separator("PunkLang Source Code Mode Braces");
-    println!("{}", code_9);
+    println!("{}", code_12);
 
 
     // --- 1. Lexical Analysis ---
     print_separator("Lexical Analysis");
-    let mut lexer = Lexer::new(code_9,Braces);
-    let tokens = lexer.tokenize();
-    println!("Tokenization completed. Total tokens: {}", tokens.len());
-    // dbg!(&tokens);
+    let mut lexer = Lexer::new(code_12,Braces);
+    let tokens = lexer.tokenize(); // dbg!(&tokens);
 
     // Affichage des tokens pour vérification
     for (i, tok) in tokens.iter().enumerate() {
@@ -246,7 +276,7 @@ else:
     match parser.parse_program() {
         Ok(ast) => {
             println!("\n ✅ AST généré avec succès!");
-            println!("{:#?}", ast);
+            // println!("{:#?}", ast);
             // dbg!(ast);
 
             // Semantic analysis

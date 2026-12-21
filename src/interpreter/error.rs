@@ -19,6 +19,7 @@ pub enum RuntimeError {
     Unimplemented(String),
     SyntaxError(ParserError),
     UnsupportedOperator(String),
+    ImmutableVariable(String),
 
 }
 
@@ -42,6 +43,7 @@ impl Display for RuntimeError {
             RuntimeError::Unimplemented(feature) => write!(f, "Unimplemented: {}", feature),
             RuntimeError::SyntaxError(err) => write!(f, "Syntax Error: {}", err),
             RuntimeError::UnsupportedOperator(op) => write!(f, "Unsupported operator: {}", op),
+            RuntimeError::ImmutableVariable(name) => write!(f, "Cannot assign to immutable variable '{}'", name),
         }
     }
 }
