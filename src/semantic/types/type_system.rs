@@ -6,6 +6,7 @@ use std::ptr::write;
 use crate::parser::ast::{Type as ASTType};
 use crate::semantic::semantic_error::{TypeError};
 use crate::semantic::symbols::SymbolId;
+use std::rc::Rc;
 
 /// Identifiant unique pour les types
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -26,7 +27,10 @@ pub enum TypeKind {
     // Conteneurs et structures
     Array(Box<Type>, Option<usize>),  // Type des éléments, longueur optionnelle
     Tuple(Vec<Type>),
-    Struct(StructTypeId),
+
+    // Struct(StructTypeId),
+    Struct(Rc<StructType>),
+
     Enum(EnumTypeId),
     Dictionary(Box<Type>,Box<Type>), // Type des clés et des valeurs
 
@@ -253,6 +257,13 @@ pub struct StructTypeId {
     pub name: String,
 }
 
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct StructType {
+    pub name: String,
+    pub fields: HashMap<String, TypeId>,
+    pub methods: HashMap<String,SymbolId>,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct EnumTypeId {
     pub id: TypeId,

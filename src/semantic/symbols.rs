@@ -206,7 +206,8 @@ impl Scope{
     pub fn  current_position(&self) -> Position {
         Position{
             index: 0,
-
+            // line:0,
+            // column:0,
         }
     }
 

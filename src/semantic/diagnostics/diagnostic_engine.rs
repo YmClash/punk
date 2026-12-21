@@ -219,7 +219,9 @@ impl DiagnosticEngine {
         let lines = self.source_cache.get(&file).unwrap();
         let line_idx = (position.index / 100).min(lines.len().saturating_sub(1)); // Protection contre dépassement
         let column = position.index % 100;
-        
+
+        // let line_idx = (position.line / 100).min(lines.len().saturating_sub(1)); // Protection contre dépassement
+        // let column = position.column % 100;
         let line_content = lines.get(line_idx).cloned();
         
         let context_before = if line_idx > 0 && self.config.context_lines > 0 {
