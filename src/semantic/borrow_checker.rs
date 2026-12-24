@@ -766,7 +766,8 @@ mod tests {
 
     fn create_location(line: usize) -> SourceLocation {
         SourceLocation {
-            file: "test.punk".to_string(),
+            // file: "test.punk".to_string(),
+            file:"test.punk",
             line,
             column: 1,
         }

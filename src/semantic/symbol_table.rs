@@ -82,6 +82,7 @@ impl SymbolTable {
               .ok_or_else(|| create_symbol_error(
                    SymbolError::SymbolNotFound(format!("{:?}", id)),
                    Position { index: 0 }
+                   // Position{line:0,column:0}
               ))
      }
 
@@ -131,6 +132,7 @@ impl SymbolTable {
                None => return Err(create_symbol_error(
                     SymbolError::InvalidScope,
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                )),
           };
 
@@ -143,6 +145,7 @@ impl SymbolTable {
                None => Err(create_symbol_error(
                     SymbolError::InvalidScope,
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                )),
           }
      }
@@ -153,6 +156,7 @@ impl SymbolTable {
               .ok_or_else(|| create_symbol_error(
                    SymbolError::InvalidScope,
                    Position { index: 0 }
+                   // Position{line:0,column:0}
               ))
      }
 
@@ -162,6 +166,7 @@ impl SymbolTable {
               .ok_or_else(|| create_symbol_error(
                    SymbolError::InvalidScope,
                    Position { index: 0 }
+                   // Position{line:0,column:0}
               ))
      }
 
@@ -178,6 +183,7 @@ impl SymbolTable {
                     return Err(create_symbol_error(
                          SymbolError::SymbolAlreadyDeclared(name),
                          Position { index: location.line * 1000 + location.column }
+                         // Position{line:location.line * 1000 + location.column, column: 0 }
                     ));
                }
           }
@@ -196,7 +202,10 @@ impl SymbolTable {
           // Ajouter le symbole au scope actuel
           if let Some(scope) = self.scopes.get_mut(&self.current_scope) {
                scope.add_symbol(name, symbol_id)
-                   .map_err(|err| create_symbol_error(err, Position { index: 0 }))?;
+                   .map_err(|err| create_symbol_error(err,
+                                                      Position { index: 0 }
+                                                      // Position{line:0,column:0}
+                   ))?;
           }
 
           Ok(symbol_id)
@@ -233,6 +242,7 @@ impl SymbolTable {
                         SemanticErrorType::TypeError(TypeError::TypeNotFound(format!("{:?}", type_id))),
                         "Type not found".to_string(),
                         Position { index: 0 }
+                        // Position{line:0,column:0}
                    ))?;
 
                // Mettre à jour le type du symbole
@@ -242,6 +252,7 @@ impl SymbolTable {
                Err(create_symbol_error(
                     SymbolError::SymbolNotFound(format!("{:?}", symbol_id)),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                ))
           }
      }
@@ -284,6 +295,7 @@ impl SymbolTable {
           Err(create_symbol_error(
                SymbolError::SymbolNotFound(name.to_string()),
                Position { index: 0 }
+               // Position{line:0,column:0}
           ))
      }
 
@@ -297,6 +309,7 @@ impl SymbolTable {
           Err(create_symbol_error(
                SymbolError::SymbolNotFound(name.to_string()),
                Position { index: 0 }
+               // Position{line:0,column:0}
           ))
      }
 
@@ -306,6 +319,7 @@ impl SymbolTable {
                return Err(create_symbol_error(
                     SymbolError::InvalidScope,
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                ));
           }
 
@@ -344,6 +358,7 @@ impl SymbolTable {
                                    _ => return Err(create_symbol_error(
                                         SymbolError::InvalidScope,
                                         Position { index: 0 }
+                                        // Position{line:0,column:0}
                                    )),
                               }
                          },
@@ -371,12 +386,14 @@ impl SymbolTable {
                               None => return Err(create_symbol_error(
                                    SymbolError::SymbolNotFound(part.clone()),
                                    Position { index: 0 }
+                                   // Position{line:0,column:0}
                               )),
                          }
                     } else {
                          return Err(create_symbol_error(
                               SymbolError::InvalidScope,
                               Position { index: 0 }
+                              // Position{line:0,column:0}
                          ));
                     }
                }
@@ -387,6 +404,7 @@ impl SymbolTable {
                None => Err(create_symbol_error(
                     SymbolError::SymbolNotFound("Path resolution failed".to_string()),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                )),
           }
      }
@@ -442,6 +460,7 @@ impl SymbolTable {
                               )),
                               "Invalid type reference".to_string(),
                               Position { index: 0 }
+                              // Position{line:0,column:0}
                          ));
                     }
                }
@@ -471,6 +490,7 @@ impl SymbolTable {
                Err(create_symbol_error(
                     SymbolError::SymbolNotFound(format!("{:?}", symbol_id)),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                ))
           }
      }
@@ -525,6 +545,7 @@ impl MutabilityManager for SymbolTable {
                Err(create_symbol_error(
                     SymbolError::SymbolNotFound(format!("{:?}", symbol_id)),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                ))
           }
      }
@@ -557,6 +578,7 @@ impl MutabilityManager for SymbolTable {
                     )),
                     "Use of uninitialized variable".to_string(),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                ));
           }
 
@@ -577,6 +599,7 @@ impl MutabilityManager for SymbolTable {
                          )),
                          "Borrow checker error".to_string(),
                          Position { index: 0 }
+                         // Position{line:0,column:0}
                     ))
                }
           }
@@ -603,6 +626,7 @@ impl MutabilityManager for SymbolTable {
                     )),
                     "Attempt to modify immutable value".to_string(),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
                ));
           }
 
@@ -629,6 +653,7 @@ impl MutabilityManager for SymbolTable {
                          )),
                          "Borrow checker error".to_string(),
                          Position { index: 0 }
+                         // Position{line:0,column:0}
                     ))
                }
           }
@@ -649,6 +674,8 @@ impl MutabilityManager for SymbolTable {
                     )),
                     "Borrow of uninitialized variable".to_string(),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
+
                ));
           }
 
@@ -669,6 +696,8 @@ impl MutabilityManager for SymbolTable {
                          )),
                          "Borrow checker error".to_string(),
                          Position { index: 0 }
+                         // Position{line:0,column:0}
+
                     ))
                }
           }
@@ -697,6 +726,8 @@ impl MutabilityManager for SymbolTable {
                     )),
                     "Mutable borrow of immutable value".to_string(),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
+
                ));
           }
 
@@ -708,6 +739,8 @@ impl MutabilityManager for SymbolTable {
                     )),
                     "Borrow of uninitialized variable".to_string(),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
+
                ));
           }
 
@@ -728,6 +761,8 @@ impl MutabilityManager for SymbolTable {
                          )),
                          "Borrow checker error".to_string(),
                          Position { index: 0 }
+                         // Position{line:0,column:0}
+
                     ))
                }
           }
@@ -748,6 +783,8 @@ impl MutabilityManager for SymbolTable {
                     )),
                     "Move of uninitialized variable".to_string(),
                     Position { index: 0 }
+                    // Position{line:0,column:0}
+
                ));
           }
 
@@ -768,6 +805,8 @@ impl MutabilityManager for SymbolTable {
                          )),
                          "Borrow checker error".to_string(),
                          Position { index: 0 }
+                         // Position{line:0,column:0}
+
                     ))
                }
           }
@@ -834,7 +873,8 @@ mod tests {
 
      fn create_location() -> SourceLocation {
           SourceLocation {
-               file: "test.punk".to_string(),
+               // file: &*"test.punk".to_string(),
+               file: &*"test.punk",
                line: 1,
                column: 1,
           }

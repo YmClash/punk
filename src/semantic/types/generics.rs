@@ -46,6 +46,8 @@ impl GenericContext {
                 )),
                 "Invalid type parameter".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
+
             ));
         }
 
@@ -122,6 +124,8 @@ impl GenericManager {
                 )),
                 "Type not found".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
+
             ))?.clone();
 
         match &base_type.kind {
@@ -135,6 +139,8 @@ impl GenericManager {
                         )),
                         "Uninstantiated type parameter".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))
                 }
             },
@@ -165,9 +171,13 @@ impl GenericManager {
 
                 let concrete_return_type_id = self.instantiate_generic_type(func_type.return_type.id, context)?;
 
+
+
+
                 Ok(self.type_system.create_function_type(
                     concrete_param_type_ids,
-                    concrete_return_type_id
+                    concrete_return_type_id,
+                    func_type.is_variadic
                 ))
             },
 
@@ -212,6 +222,8 @@ impl GenericManager {
                         ),
                         "Unknown trait".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))?;
 
                 let type_obj = self.type_system.get_type(type_id)
@@ -221,6 +233,8 @@ impl GenericManager {
                         )),
                         "Type not found".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))?;
 
                 return Err(create_semantic_error(
@@ -229,6 +243,8 @@ impl GenericManager {
                     )),
                     "Unsatisfied trait bound".to_string(),
                     Position { index: 0 }
+                    // Position {line,column}
+
                 ));
             }
         }

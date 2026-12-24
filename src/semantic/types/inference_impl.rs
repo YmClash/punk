@@ -25,6 +25,8 @@ impl TypeInferenceEngine {
                         )),
                         "Cannot infer type for this literal".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))
                 })
             }
@@ -55,6 +57,8 @@ impl TypeInferenceEngine {
                         SemanticErrorType::TypeError(TypeError::UndefinedVariable(name.clone())),
                         format!("Undefined variable: {}", name),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))
                 }
             }

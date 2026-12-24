@@ -53,6 +53,7 @@ pub enum TypeError {
     TypeNotFound(String),
     InvalidTypeParameter(String),
     InfiniteType(String),
+    NotIndexable(String),
 }
 
 
@@ -65,7 +66,7 @@ pub enum  SemanticErrorType{
     //todo!();
 }
 
-/// Implementation de Possition
+/// Implementation de Position
 impl Position {
     fn new() -> Self {
         Position { index: 0 }
@@ -76,6 +77,9 @@ impl Position {
     fn move_left(&mut self){
         self.index -= 1;
     }
+    // fn new(line:usize,column:usize) -> Self {
+    //     Position{line,column}
+    // }
 }
 
 /// Implementation de l'affichage de Position
@@ -89,6 +93,8 @@ impl Display for Position{
         } else {
             write!(f, "position {}", self.index)
         }
+
+        // write!(f,"line {},colum{}",self.line,self.column)
     }
 }
 
@@ -137,6 +143,9 @@ impl Display for SemanticErrorType{
             }
             SemanticErrorType::TypeError(TypeError::InfiniteType(msg)) => {
                 write!(f, "Type Error: Infinite type - {}", msg)
+            }
+            SemanticErrorType::TypeError(TypeError::NotIndexable(name)) => {
+                    write!(f, "Type Error: Type '{}' is not indexable", name)
             }
 
         }
@@ -189,6 +198,9 @@ impl SemanticError{
             }
             SemanticErrorType::TypeError(TypeError::InfiniteType(msg)) => {
                 format!("Infinite type - {}", msg)
+            }
+            SemanticErrorType::TypeError(TypeError::NotIndexable(name)) => {
+                format!("Type '{}' is not indexable", name)
             }
 
         };

@@ -165,6 +165,8 @@ impl LifetimeInference {
                         SemanticErrorType::TypeError(TypeError::UndefinedVariable(name.clone())),
                         format!("Undefined variable: {}", name),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))
                 }
             }
@@ -303,6 +305,8 @@ impl LifetimeInference {
                 )),
                 "Lifetime inference failed to converge".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
+
             ));
         }
         
@@ -328,6 +332,8 @@ impl LifetimeInference {
                                 )),
                                 "Lifetime constraint violation".to_string(),
                                 Position { index: 0 }
+                                // Position {line,column}
+
                             ));
                         }
                     }
@@ -344,6 +350,8 @@ impl LifetimeInference {
                                 )),
                                 "Lifetime equality constraint violation".to_string(),
                                 Position { index: 0 }
+                                // Position {line,column}
+
                             ));
                         }
                     }

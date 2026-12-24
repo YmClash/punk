@@ -219,7 +219,9 @@ impl DiagnosticEngine {
         let lines = self.source_cache.get(&file).unwrap();
         let line_idx = (position.index / 100).min(lines.len().saturating_sub(1)); // Protection contre dépassement
         let column = position.index % 100;
-        
+
+        // let line_idx = (position.line / 100).min(lines.len().saturating_sub(1)); // Protection contre dépassement
+        // let column = position.column % 100;
         let line_content = lines.get(line_idx).cloned();
         
         let context_before = if line_idx > 0 && self.config.context_lines > 0 {
@@ -254,7 +256,7 @@ impl DiagnosticEngine {
         let code = match &error.error {
             TypeError(_) => "E0001",
             SymbolError(_) => "E0002",
-            _ => "E0000",
+            // _ => "E0000",
         };
         
         code.to_string()
@@ -291,7 +293,7 @@ impl DiagnosticEngine {
                     _ => {}
                 }
             }
-            _ => {}
+            // _ => {}
         }
         
         notes
@@ -315,7 +317,7 @@ impl DiagnosticEngine {
             SymbolError(_) => {
                 tags.insert("symbol-resolution".to_string());
             }
-            _ => {}
+            // _ => {}
         }
         
         tags

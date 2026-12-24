@@ -51,7 +51,9 @@ impl CompilationContext {
             errors.push(SemanticError::new(
                 SemanticErrorType::TypeError(type_err),
                 "Type system validation error".to_string(),
-                Position { index: 0 }
+                // Position{line,column}
+                Position { index: 0
+                }
             ));
         }
         

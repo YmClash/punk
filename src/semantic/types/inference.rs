@@ -145,6 +145,8 @@ impl TypeInferenceEngine {
                 )),
                 "Type not found during unification".to_string(),
                 Position { index: 0 }
+                // Position{line:0,column:0}
+
             ))
         }
     }
@@ -164,6 +166,8 @@ impl TypeInferenceEngine {
                         )),
                         "Occurs check failed".to_string(),
                         Position { index: 0 }
+                        // Position{line:0,column:0}
+
                     ))
                 } else {
                     let mut subst = Substitution::new();
@@ -181,6 +185,8 @@ impl TypeInferenceEngine {
                         )),
                         "Occurs check failed".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ))
                 } else {
                     let mut subst = Substitution::new();
@@ -198,6 +204,8 @@ impl TypeInferenceEngine {
                         )),
                         "Array size mismatch".to_string(),
                         Position { index: 0 }
+                        // Position{line:0,column:0}
+
                     ));
                 }
                 self.unify_types(elem1, elem2)
@@ -211,6 +219,8 @@ impl TypeInferenceEngine {
                         )),
                         "Tuple length mismatch".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ));
                 }
                 
@@ -231,6 +241,8 @@ impl TypeInferenceEngine {
                 )),
                 "Type mismatch".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
+
             ))
         }
     }
@@ -295,6 +307,8 @@ impl TypeInferenceEngine {
                                 )),
                                 "Argument count mismatch".to_string(),
                                 Position { index: 0 }
+                                // Position {line,column}
+
                             ));
                         }
                         
@@ -335,6 +349,8 @@ impl TypeInferenceEngine {
                                     )),
                                     "Non-numeric type in numeric context".to_string(),
                                     Position { index: 0 }
+                                    // Position {line,column}
+
                                 ));
                             }
                         }
@@ -363,6 +379,8 @@ impl TypeInferenceEngine {
                                     )),
                                     "Non-comparable type in comparison".to_string(),
                                     Position { index: 0 }
+                                    // Position {line,column}
+
                                 ));
                             }
                         }

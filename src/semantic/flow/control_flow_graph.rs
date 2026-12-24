@@ -314,6 +314,7 @@ impl ControlFlowGraph {
                 SemanticErrorType::TypeError(crate::semantic::semantic_error::TypeError::InvalidType("Entry block not found".to_string())),
                 "CFG validation failed".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
             ));
         }
         
@@ -329,6 +330,8 @@ impl ControlFlowGraph {
                             )),
                             "CFG validation failed".to_string(),
                             Position { index: 0 }
+                            // Position {line,column}
+
                         ));
                     }
                 }
@@ -340,6 +343,8 @@ impl ControlFlowGraph {
                             )),
                             "CFG validation failed".to_string(),
                             Position { index: 0 }
+                            // Position {line,column}
+
                         ));
                     }
                 }
@@ -354,6 +359,8 @@ impl ControlFlowGraph {
                         )),
                         "CFG validation failed".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ));
                 }
             }
@@ -366,6 +373,7 @@ impl ControlFlowGraph {
                         )),
                         "CFG validation failed".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
                     ));
                 }
             }
@@ -772,6 +780,8 @@ impl CFGBuilder {
                         )),
                         "Invalid break statement".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ));
                 }
             }
@@ -790,6 +800,8 @@ impl CFGBuilder {
                 )),
                 "Invalid break statement".to_string(),
                 Position { index: 0 }
+                // Position {line,column}
+
             ));
         }
         
@@ -818,6 +830,8 @@ impl CFGBuilder {
                         )),
                         "Invalid continue statement".to_string(),
                         Position { index: 0 }
+                        // Position {line,column}
+
                     ));
                 }
             }
@@ -836,6 +850,8 @@ impl CFGBuilder {
                 )),
                 "Invalid continue statement".to_string(),
                 Position { index: 0 }
+                // Position{line:0,column:0}
+
             ));
         }
         
